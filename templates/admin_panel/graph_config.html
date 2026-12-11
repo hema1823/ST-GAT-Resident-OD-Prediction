@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Graph Config{% endblock %}
+{% block page_title %}Graph Construction{% endblock %}
+{% block page_subtitle %}Spatial zone nodes and transportation network connections{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0 fw-semibold"><i class="fas fa-project-diagram me-2 text-primary"></i>Graph Summary</h6></div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-muted small">Total Nodes (Zones)</span>
+          <strong>{{ graph_info.nodes }}</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="text-muted small">Total Edges</span>
+          <strong>{{ graph_info.edges }}</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2">
+          <span class="text-muted small">Graph Type</span>
+          <strong>Directed Weighted</strong>
+        </div>
+        <hr>
+        <div class="alert alert-info small py-2 mb-0">
+          <i class="fas fa-info-circle me-2"></i>
+          To rebuild graph after new data:<br>
+          <code>python ml_pipeline/graph_builder.py</code>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0 fw-semibold">Sample Node Definitions (Top 10)</h6></div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr><th class="px-3">Zone ID</th><th>Latitude</th><th>Longitude</th><th>Type</th></tr>
+          </thead>
+          <tbody>
+            {% for node_id, attrs in graph_info.node_list %}
+            <tr>
+              <td class="px-3 fw-semibold">{{ node_id }}</td>
+              <td>{{ attrs.lat }}</td>
+              <td>{{ attrs.lon }}</td>
+              <td>
+                {% if attrs.zone_type == 'residential' %}
+                  <span class="badge" style="background:#eff6ff;color:#3b82f6;">Residential</span>
+                {% elif attrs.zone_type == 'commercial' %}
+                  <span class="badge" style="background:#fef2f2;color:#ef4444;">Commercial</span>
+                {% elif attrs.zone_type == 'industrial' %}
+                  <span class="badge" style="background:#fff7ed;color:#f97316;">Industrial</span>
+                {% else %}
+                  <span class="badge" style="background:#f0fdf4;color:#22c55e;">Transit</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

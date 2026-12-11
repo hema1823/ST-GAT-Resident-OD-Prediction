@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Prediction Results{% endblock %}
+{% block page_title %}OD Prediction Results{% endblock %}
+{% block page_subtitle %}ST-GAT model output for selected region{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-12">
+    <div class="alert alert-success d-flex align-items-center gap-3 rounded-3">
+      <i class="fas fa-check-circle fa-2x"></i>
+      <div>
+        <strong>Prediction Complete!</strong> ST-GAT model successfully generated outflow predictions for all 20 zones.
+        Origin Zone selected: <strong>{{ origin }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-semibold"><i class="fas fa-table me-2 text-primary"></i>Zone-wise Predicted Outflows</h6>
+        <a href="{% url 'download_csv' %}" class="btn btn-sm btn-outline-primary">
+          <i class="fas fa-download me-1"></i>Export CSV
+        </a>
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="px-4">#</th>
+              <th>Zone</th>
+              <th>Predicted Outflow</th>
+              <th>Demand Level</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in results %}
+            <tr>
+              <td class="px-4 text-muted">{{ forloop.counter }}</td>
+              <td><span class="fw-semibold">{{ r.zone }}</span></td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="progress flex-grow-1" style="height:6px;">
+                    <div class="progress-bar bg-primary" style="width:{{ r.predicted_outflow|floatformat:0 }}px;max-width:100%;"></div>
+                  </div>
+                  <span class="fw-semibold">{{ r.predicted_outflow }}</span>
+                </div>
+              </td>
+              <td>
+                {% if r.predicted_outflow > 100 %}
+                  <span class="badge bg-danger">High</span>
+                {% elif r.predicted_outflow > 50 %}
+                  <span class="badge bg-warning text-dark">Medium</span>
+                {% else %}
+                  <span class="badge bg-success">Low</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0 fw-semibold">Flow Distribution</h6></div>
+      <div class="card-body"><canvas id="pieChart"></canvas></div>
+    </div>
+    <div class="card mt-3">
+      <div class="card-header"><h6 class="mb-0 fw-semibold">Actionable Insights</h6></div>
+      <div class="card-body">
+        <div class="d-flex align-items-start gap-2 mb-2">
+          <i class="fas fa-exclamation-circle text-danger mt-1"></i>
+          <small>High-demand zones need additional transit resources during the predicted interval.</small>
+        </div>
+        <div class="d-flex align-items-start gap-2 mb-2">
+          <i class="fas fa-route text-warning mt-1"></i>
+          <small>Consider rerouting traffic away from top 3 congested zones.</small>
+        </div>
+        <div class="d-flex align-items-start gap-2">
+          <i class="fas fa-bus text-success mt-1"></i>
+          <small>Low-demand zones can reduce service frequency to optimize resources.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const zones = [{% for r in results %}"{{ r.zone }}",{% endfor %}];
+const flows = [{% for r in results %}{{ r.predicted_outflow }},{% endfor %}];
+const colors = flows.map(f => f > 100 ? '#ef4444' : f > 50 ? '#f59e0b' : '#22c55e');
+new Chart(document.getElementById('pieChart'), {
+  type: 'doughnut',
+  data: { labels: zones, datasets: [{ data: flows, backgroundColor: colors }] },
+  options: { plugins: { legend: { display: false } } }
+});
+</script>
+{% endblock %}

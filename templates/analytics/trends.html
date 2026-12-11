@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Trend Analysis{% endblock %}
+{% block page_title %}Temporal Trend Analysis{% endblock %}
+{% block page_subtitle %}Daily, weekly, and seasonal mobility patterns{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-12">
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0 fw-semibold">Daily Hourly Pattern</h6></div>
+      <div class="card-body"><canvas id="dailyChart" height="80"></canvas></div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0 fw-semibold">Weekly Pattern</h6></div>
+      <div class="card-body"><canvas id="weeklyChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0 fw-semibold">Seasonal Pattern</h6></div>
+      <div class="card-body"><canvas id="seasonalChart"></canvas></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const chart = {{ chart|safe }};
+new Chart(document.getElementById('dailyChart'), {
+  type:'line', data:{
+    labels: chart.daily.labels,
+    datasets:[{label:'Avg OD Flow', data: chart.daily.data,
+      borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.1)', fill:true, tension:0.4}]
+  }, options:{plugins:{legend:{display:false}}}
+});
+new Chart(document.getElementById('weeklyChart'), {
+  type:'bar', data:{
+    labels: chart.weekly.labels,
+    datasets:[{label:'Avg Flow', data: chart.weekly.data, backgroundColor:'#818cf8'}]
+  }
+});
+new Chart(document.getElementById('seasonalChart'), {
+  type:'doughnut', data:{
+    labels: chart.seasonal.labels,
+    datasets:[{data: chart.seasonal.data, backgroundColor:['#3b82f6','#f59e0b','#22c55e','#a855f7']}]
+  }
+});
+</script>
+{% endblock %}

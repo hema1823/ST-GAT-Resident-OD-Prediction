@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}OD Prediction{% endblock %}
+{% block page_title %}OD Prediction{% endblock %}
+{% block page_subtitle %}Select region and time to get predicted travel flows{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0 fw-semibold"><i class="fas fa-sliders-h me-2 text-primary"></i>Prediction Parameters</h6></div>
+      <div class="card-body">
+        <form method="POST" action="{% url 'run_prediction' %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Origin Zone</label>
+            <select name="origin_zone" class="form-select" required>
+              {% for z in zones %}<option value="{{ z }}">{{ z }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Target Time Interval</label>
+            <input type="datetime-local" name="target_time" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-100 py-2">
+            <i class="fas fa-brain me-2"></i>Run ST-GAT Prediction
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><h6 class="mb-0 fw-semibold"><i class="fas fa-info-circle me-2 text-primary"></i>About ST-GAT Model</h6></div>
+      <div class="card-body">
+        <p class="small text-muted">The <strong>Spatial-Temporal Graph Attention Network (ST-GAT)</strong> processes historical OD flow sequences through graph attention layers to capture spatial zone relationships, followed by temporal convolutions to model time-dependent patterns.</p>
+        <ul class="small text-muted">
+          <li>Input: Last 6 hours of OD flow data</li>
+          <li>Output: Next 3 hours prediction</li>
+          <li>Graph nodes: 20 urban zones</li>
+          <li>Evaluation: MSE, MAE, RMSE</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

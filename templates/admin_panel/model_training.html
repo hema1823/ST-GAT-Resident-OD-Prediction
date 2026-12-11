@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Model Training{% endblock %}
+{% block page_title %}Model Training{% endblock %}
+{% block page_subtitle %}ST-GAT training configuration and logs{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-5">
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0 fw-semibold"><i class="fas fa-cogs me-2 text-primary"></i>Training Configuration</h6></div>
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Sequence Length (time steps)</label>
+          <input type="number" class="form-control" value="12" disabled>
+          <small class="text-muted">= 6 hours of history (30-min intervals)</small>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Prediction Length</label>
+          <input type="number" class="form-control" value="6" disabled>
+          <small class="text-muted">= Next 3 hours prediction</small>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">GAT Hidden Channels</label>
+          <input type="number" class="form-control" value="64" disabled>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Attention Heads</label>
+          <input type="number" class="form-control" value="4" disabled>
+        </div>
+        <div class="alert alert-warning small py-2">
+          <i class="fas fa-terminal me-2"></i>To retrain the model, run:<br>
+          <code>cd ml_pipeline && python train_stgat.py</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-7">
+    <div class="card mb-4">
+      <div class="card-header"><h6 class="mb-0 fw-semibold">Training Loss Curve</h6></div>
+      <div class="card-body"><canvas id="lossChart" height="100"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0 fw-semibold">Training Log</h6></div>
+      <div class="card-body p-0" style="max-height:220px;overflow-y:auto;">
+        <table class="table table-sm mb-0">
+          <thead class="table-light"><tr><th class="px-3">Epoch</th><th>Train Loss</th><th>Val Loss</th></tr></thead>
+          <tbody>
+            {% for log in logs %}
+            <tr>
+              <td class="px-3">{{ log.epoch }}</td>
+              <td>{{ log.train_loss|floatformat:4 }}</td>
+              <td>{{ log.val_loss|floatformat:4 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-center text-muted py-3">No training logs yet. Run training first.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+{% if logs %}
+const logs = [{% for l in logs %}{"epoch": {{ l.epoch }}, "train": {{ l.train_loss }}, "val": {{ l.val_loss }}},{% endfor %}];
+new Chart(document.getElementById('lossChart'), {
+  type: 'line',
+  data: {
+    labels: logs.map(l => 'Ep ' + l.epoch),
+    datasets: [
+      { label: 'Train Loss', data: logs.map(l => l.train), borderColor: '#3b82f6', tension: 0.4, fill: false },
+      { label: 'Val Loss', data: logs.map(l => l.val), borderColor: '#ef4444', tension: 0.4, fill: false }
+    ]
+  },
+  options: {
+    plugins: { legend: { position: 'top' } },
+    scales: { x: { grid: { display: false } }, y: { grid: { color: '#f1f5f9' } } }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

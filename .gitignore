@@ -1,0 +1,10 @@
+mobile_venv/
+venv/
+__pycache__/
+*.pyc
+.env
+.vscode/
+media/datasets/
+dataset/
+recording.mp4
+Git/
