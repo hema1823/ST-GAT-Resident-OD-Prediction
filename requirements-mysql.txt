@@ -1,0 +1,8 @@
+# Optional: only needed when running against MySQL instead of the default SQLite.
+#
+#   pip install -r requirements-mysql.txt
+#
+# On Windows this wheel requires the MySQL C connector; if the build fails,
+# `pip install mysql-connector-python` or simply stay on SQLite.
+
+mysqlclient==2.2.8

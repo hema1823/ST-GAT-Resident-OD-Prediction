@@ -1,65 +1,70 @@
-import os
-import sys
+"""Stage 3 — build the spatial graph the attention layers operate on.
+
+The city is modelled as a directed graph:
+
+    nodes  one per urban zone, carrying latitude, longitude and land-use type
+    edges  origin -> destination, weighted by the mean observed OD flow
+
+Weak connections are pruned: a pair whose average flow never exceeds
+MIN_EDGE_FLOW contributes noise rather than signal, and dropping it keeps the
+adjacency sparse enough for attention to be meaningful. An edge here does not
+claim a road exists between two zones — it records that people regularly
+travel between them, which is the relation the model needs.
+
+Note on direction: the graph is derived from the *cleaned* data, so the graph
+topology already reflects DTW filtering.
+
+Input : dataset/zone_metadata.csv, dataset/od_cleaned.csv
+Output: dataset/road_graph.pkl  (a pickled networkx.DiGraph)
+
+Run from the project root:
+    python -m ml_pipeline.graph_builder
+"""
+
 import pickle
-import pandas as pd
-import numpy as np
+
 import networkx as nx
+import pandas as pd
 
-# ── Path fix ──────────────────────────────────────────────────────────────────
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATASET_DIR = os.path.join(ROOT_DIR, 'dataset')
-# ──────────────────────────────────────────────────────────────────────────────
+from ml_pipeline import config
 
-def build_graph():
-    zones_path = os.path.join(DATASET_DIR, "zone_metadata.csv")
-    cleaned_path = os.path.join(DATASET_DIR, "od_cleaned.csv")
-    output_path = os.path.join(DATASET_DIR, "road_graph.pkl")
 
-    if not os.path.exists(zones_path):
-        print(f"ERROR: {zones_path} not found. Run generate_dataset.py first.")
-        sys.exit(1)
+def build_graph() -> nx.DiGraph:
+    """Construct and persist the zone graph."""
+    config.require(config.ZONES_CSV, config.CLEAN_CSV)
 
-    if not os.path.exists(cleaned_path):
-        print(f"ERROR: {cleaned_path} not found. Run dtw_cleaner.py first.")
-        sys.exit(1)
+    zones_df = pd.read_csv(config.ZONES_CSV)
+    df = pd.read_csv(config.CLEAN_CSV)
 
-    zones_df = pd.read_csv(zones_path)
-    df = pd.read_csv(cleaned_path)
-
-    G = nx.DiGraph()
-
-    # Add nodes with attributes
+    graph = nx.DiGraph()
     for _, row in zones_df.iterrows():
-        G.add_node(
+        graph.add_node(
             row['zone_id'],
             lat=row['lat'],
             lon=row['lon'],
-            zone_type=row['type']
+            zone_type=row['type'],
         )
 
-    # Add edges weighted by average OD flow
-    print("Computing average OD flows for edges...")
+    print('Computing average OD flows for edges...')
     edge_flows = df.groupby(['origin_zone', 'dest_zone'])['od_flow'].mean().reset_index()
+    significant = edge_flows[edge_flows['od_flow'] > config.MIN_EDGE_FLOW]
 
-    edges_added = 0
-    for _, row in edge_flows.iterrows():
-        if row['od_flow'] > 5:
-            G.add_edge(
-                row['origin_zone'],
-                row['dest_zone'],
-                weight=float(row['od_flow'])
-            )
-            edges_added += 1
+    for _, row in significant.iterrows():
+        graph.add_edge(row['origin_zone'], row['dest_zone'], weight=float(row['od_flow']))
 
-    with open(output_path, "wb") as f:
-        pickle.dump(G, f)
+    with open(config.GRAPH_PKL, 'wb') as f:
+        pickle.dump(graph, f)
 
-    print(f"Graph built successfully!")
-    print(f"  Nodes: {G.number_of_nodes()}")
-    print(f"  Edges: {G.number_of_edges()}")
-    print(f"  Saved to: {output_path}")
-    return G
+    pruned = len(edge_flows) - len(significant)
+    density = nx.density(graph)
+    print('\nGraph built successfully.')
+    print(f'  Nodes   : {graph.number_of_nodes()}')
+    print(f'  Edges   : {graph.number_of_edges()} '
+          f'({pruned} pruned below mean flow {config.MIN_EDGE_FLOW})')
+    print(f'  Density : {density:.3f}')
+    print(f'  Saved to: {config.GRAPH_PKL}')
+    return graph
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     build_graph()

@@ -33,11 +33,16 @@
       <div class="card-body">
         <p class="small text-muted">The <strong>Spatial-Temporal Graph Attention Network (ST-GAT)</strong> processes historical OD flow sequences through graph attention layers to capture spatial zone relationships, followed by temporal convolutions to model time-dependent patterns.</p>
         <ul class="small text-muted">
-          <li>Input: Last 6 hours of OD flow data</li>
-          <li>Output: Next 3 hours prediction</li>
-          <li>Graph nodes: 20 urban zones</li>
-          <li>Evaluation: MSE, MAE, RMSE</li>
+          <li>Input: last {{ seq_len_hours|floatformat:"-1" }} hours of OD flow data</li>
+          <li>Output: next {{ pred_len_hours|floatformat:"-1" }} hours, in 30-minute steps</li>
+          <li>Graph nodes: {{ num_zones }} urban zones</li>
+          <li>Evaluation: MSE, MAE, RMSE on a held-out period</li>
         </ul>
+        <p class="small text-muted mb-0">
+          The forecast continues from the most recent interval in the cleaned
+          dataset. The selected zone determines which curve is highlighted in
+          the results.
+        </p>
       </div>
     </div>
   </div>
